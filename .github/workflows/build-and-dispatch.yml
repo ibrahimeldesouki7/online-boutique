@@ -18,8 +18,8 @@ concurrency:
   cancel-in-progress: true
 env:
   AWS_REGION: ${{ vars.AWS_REGION }}
-  ECR_REPOSITORY: ${{ vars.ONLINE_BOUTIQUE_ECR_REPOSITORY || 'gcr-adservice' }}
-  IMAGE_ALIAS: gcr-adservice
+  ECR_REPOSITORY: ${{ vars.ONLINE_BOUTIQUE_ECR_REPOSITORY || format('gcr-{0}', inputs.service || 'adservice') }}
+  IMAGE_ALIAS: ${{ format('gcr-{0}', inputs.service || 'adservice') }}
 jobs:
   legacy-placeholder-checks:
     runs-on: ubuntu-latest
@@ -63,6 +63,7 @@ jobs:
           docker push "$IMAGE_URI:$IMAGE_TAG"
           echo "uri=$IMAGE_URI" >> "$GITHUB_OUTPUT"
           echo "tag=$IMAGE_TAG" >> "$GITHUB_OUTPUT"
+          echo "alias=$IMAGE_ALIAS" >> "$GITHUB_OUTPUT"
       - name: Trigger GitOps repository update
         uses: peter-evans/repository-dispatch@v3
         with:
@@ -70,4 +71,4 @@ jobs:
           repository: ibrahimeldesouki7/online-boutique-gitops
           event-type: image-updated
           client-payload: >-
-            {"image_alias":"gcr-adservice","image_uri":"${{ steps.image.outputs.uri }}","image_tag":"${{ steps.image.outputs.tag }}"}
+            {"image_alias":"${{ steps.image.outputs.alias }}","image_uri":"${{ steps.image.outputs.uri }}","image_tag":"${{ steps.image.outputs.tag }}"}
