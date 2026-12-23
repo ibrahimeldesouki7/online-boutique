@@ -10,7 +10,7 @@ Repository secrets:
 
 Repository variables:
 - `AWS_REGION`: AWS region containing the ECR repository.
-- `ONLINE_BOUTIQUE_ECR_REPOSITORY`: optional ECR repository name; defaults to `gcr-adservice`.
+- `ONLINE_BOUTIQUE_ECR_REPOSITORY`: optional override for the ECR repository name; by default the workflow uses `gcr-<service>` (for example, `gcr-adservice`).
 
 The current GitLab unit-test and SAST jobs only echoed status messages. The workflow preserves those placeholders and does not claim they execute real tests or scans. The build currently defaults to the `adservice` Dockerfile. Use workflow_dispatch to select another service directory; ensure the target ECR repository and GitOps image alias are configured consistently before doing so.
 
