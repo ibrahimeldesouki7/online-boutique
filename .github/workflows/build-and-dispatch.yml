@@ -1,0 +1,63 @@
+name: Build and publish Online Boutique service
+on:
+  push:
+    branches: [master]
+    paths: ["app-code/src/**", ".github/workflows/build-and-dispatch.yml"]
+  workflow_dispatch:
+    inputs:
+      service:
+        description: Service directory under app-code/src
+        required: true
+        default: adservice
+        type: string
+permissions:
+  contents: read
+  id-token: write
+concurrency:
+  group: online-boutique-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  AWS_REGION: ${{ vars.AWS_REGION }}
+  ECR_REPOSITORY: ${{ vars.ONLINE_BOUTIQUE_ECR_REPOSITORY || 'gcr-adservice' }}
+  IMAGE_ALIAS: gcr-adservice
+jobs:
+  build-and-publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate service directory
+        env:
+          SERVICE: ${{ inputs.service || 'adservice' }}
+        run: test -f "app-code/src/$SERVICE/Dockerfile"
+      - name: Configure AWS credentials (OIDC)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+      - name: Login to Amazon ECR
+        id: ecr
+        uses: aws-actions/amazon-ecr-login@v2
+      - name: Ensure ECR repository exists
+        run: |
+          aws ecr describe-repositories --repository-names "$ECR_REPOSITORY" >/dev/null 2>&1 ||
+            aws ecr create-repository --repository-name "$ECR_REPOSITORY" >/dev/null
+      - name: Build and push image
+        id: image
+        env:
+          SERVICE: ${{ inputs.service || 'adservice' }}
+          REGISTRY: ${{ steps.ecr.outputs.registry }}
+          IMAGE_TAG: ${{ github.sha }}
+        run: |
+          IMAGE_URI="$REGISTRY/$ECR_REPOSITORY"
+          docker build -t "$IMAGE_URI:$IMAGE_TAG" "app-code/src/$SERVICE"
+          docker push "$IMAGE_URI:$IMAGE_TAG"
+          echo "uri=$IMAGE_URI" >> "$GITHUB_OUTPUT"
+          echo "tag=$IMAGE_TAG" >> "$GITHUB_OUTPUT"
+      - name: Trigger GitOps repository update
+        uses: peter-evans/repository-dispatch@v3
+        with:
+          token: ${{ secrets.GITOPS_REPOSITORY_TOKEN }}
+          repository: ibrahimeldesouki7/online-boutique-gitops
+          event-type: image-updated
+          client-payload: >-
+            {"image_alias":"gcr-adservice","image_uri":"${{ steps.image.outputs.uri }}","image_tag":"${{ steps.image.outputs.tag }}"}
