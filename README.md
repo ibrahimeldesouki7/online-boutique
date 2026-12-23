@@ -1,6 +1,6 @@
 # Online Boutique
 
-Polyglot microservices demo of a cloud-native e-commerce store. This repository holds **application source** and a GitLab CI pipeline that tests, scans, builds, and triggers GitOps deployment.
+Polyglot microservices demo of a cloud-native e-commerce store. This repository holds **application source** and a GitHub Actions workflow that builds and publishes a service image, then triggers the companion GitOps repository.
 
 Based on [GoogleCloudPlatform/microservices-demo](https://github.com/GoogleCloudPlatform/microservices-demo).
 
@@ -26,10 +26,10 @@ Services communicate over **gRPC**. The **frontend** is the HTTP entry point for
 
 ```
 app-code/src/     Microservice source and Dockerfiles
-.gitlab-ci.yml    CI/CD pipeline
+.github/workflows/build-and-dispatch.yml    GitHub Actions pipeline
 ```
 
-Kubernetes manifests live in the companion GitOps project: [`itotti10/online-boutique-gitops`](https://gitlab.com/itotti10/online-boutique-gitops).
+Kubernetes manifests live in the companion GitOps project: [`itotti10/online-boutique-gitops`](https://github.com/ibrahimeldesouki7/online-boutique-gitops).
 
 ## Prerequisites
 
@@ -46,18 +46,18 @@ docker build -t online-boutique/adservice:v0.8.0 app-code/src/adservice
 
 Replace `adservice` with any service directory name.
 
-## CI/CD (GitLab)
+## CI/CD (GitHub Actions)
 
-Pipeline defined in `.gitlab-ci.yml`:
+Workflow defined in `.github/workflows/build-and-dispatch.yml`:
 
 | Stage | Purpose |
 | --- | --- |
-| `unit_test` | Unit tests |
-| `security_scan` | SAST |
+| `legacy-placeholder-checks` | Preserves original echo-only unit-test placeholder; no test command was defined |
+| `legacy-placeholder-checks` | Preserves original echo-only security placeholder; no SAST tool was defined |
 | `build_and_push` | Container image build and registry push |
 | `deploy_pipeline` | Triggers `online-boutique-gitops` (`master`, `strategy: depend`) |
 
-Pipeline variables: `MS_NAME` (default `gcr-adservice`), `MS_VERSION` (default `v0.8.0`).
+Workflow configuration: repository secrets `AWS_ROLE_ARN` and `GITOPS_REPOSITORY_TOKEN`; repository variable `AWS_REGION`. See [GitHub Actions setup](docs/GITHUB_ACTIONS.md). Original pipeline variables: `MS_NAME` (default `gcr-adservice`), `MS_VERSION` (default `v0.8.0`).
 
 ## License
 
