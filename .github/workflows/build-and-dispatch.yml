@@ -21,7 +21,17 @@ env:
   ECR_REPOSITORY: ${{ vars.ONLINE_BOUTIQUE_ECR_REPOSITORY || 'gcr-adservice' }}
   IMAGE_ALIAS: gcr-adservice
 jobs:
+  legacy-placeholder-checks:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Unit-test stage (placeholder from original GitLab CI)
+        env:
+          SERVICE: ${{ inputs.service || 'adservice' }}
+        run: echo "Original GitLab job only printed a message; no unit-test command is defined for $SERVICE."
+      - name: Security-scan stage (placeholder from original GitLab CI)
+        run: echo "Original GitLab job only printed a message; no SAST tool or scan command is defined."
   build-and-publish:
+    needs: [legacy-placeholder-checks]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
